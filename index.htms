@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Mensajitos para mi Mimi</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Segoe UI", sans-serif;
+      background: linear-gradient(135deg, #ffdde1, #ee9ca7);
+      overflow-x: hidden;
+    }
+
+    /*cajite de texte*/
+    #modal {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+    }
+    #modalContent {
+      background: white;
+      padding: 30px;
+      border-radius: 20px;
+      max-width: 400px;
+      text-align: center;
+      position: relative;
+    }
+    #closeModal {
+      position: absolute;
+      top: 10px;
+      right: 15px;
+      cursor: pointer;
+      font-size: 20px;
+      color: #e75480;
+    }
+
+    /* Container */
+    .container {
+      max-width: 600px;
+      margin: 40px auto;
+      background: rgba(255,255,255,0.9);
+      padding: 20px;
+      border-radius: 16px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      position: relative;
+      z-index: 1;
+    }
+
+    h1 {
+      text-align: center;
+      color: #e75480;
+      margin-bottom: 20px;
+    }
+
+    /* Mensajites */
+    .mensaje {
+      background: #ffe6eb;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+      animation: fadeIn 1s ease;
+    }
+    .autor { font-weight: bold; color: #e75480; }
+    .texto { margin: 5px 0; }
+
+    /* Formularie */
+    form { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+    input, textarea {
+      padding: 10px; border-radius: 8px; border: 1px solid #ccc;
+      font-size: 1em;
+    }
+    button {
+      background: #e75480; color: white; padding: 10px;
+      border: none; border-radius: 8px; cursor: pointer;
+    }
+    button:hover { background: #d6416d; }
+
+    /* Animaciones corazones */
+    .heart {
+      position: fixed;
+      bottom: -10px;
+      width: 20px;
+      height: 20px;
+      background: red;
+      transform: rotate(45deg);
+      animation: floatUp 6s linear infinite;
+      z-index: 0;
+    }
+    .heart:before, .heart:after {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      background: red;
+      border-radius: 50%;
+    }
+    .heart:before { top: -10px; left: 0; }
+    .heart:after { left: 10px; top: 0; }
+    @keyframes floatUp {
+      from { transform: translateY(0) rotate(45deg); opacity: 1; }
+      to { transform: translateY(-120vh) rotate(45deg); opacity: 0; }
+    }
+
+    /* Gates rebotande */
+    .cat {
+      position: fixed;
+      bottom: 0;
+      width: 60px;
+      animation: jump 4s infinite ease-in-out;
+      z-index: 0;
+    }
+    @keyframes jump {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-100px); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Modal -->
+  <div id="modal">
+    <div id="modalContent">
+      <span id="closeModal">✖</span>
+      <h2>💌 Hola Mimi</h2>
+      <p>Esta es nuestra cajita secreta de mensajites.<br>
+      Aquí podemos dejar palabras bonitas cuando queramos.<br>
+     Me hubiera gustado hacer algo más grnde por nuestro mesiversario, promesa que en un futuro será más cool.
+     TE AMO FELICES 8 MESES💕</p>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="container">
+    <h1>Nuestros Mensajitos ✨</h1>
+    <div id="mensajes"></div>
+
+    <form id="form">
+      <input type="text" id="autor" placeholder="Tu nombre" required>
+      <textarea id="texto" placeholder="Escribe tu mensaje" required></textarea>
+      <button type="submit">Enviar 💌</button>
+    </form>
+  </div>
+
+  <!-- Corazones -->
+  <script>
+    function createHeart() {
+      const heart = document.createElement("div");
+      heart.className = "heart";
+      heart.style.left = Math.random() * window.innerWidth + "px";
+      heart.style.animationDuration = (4 + Math.random() * 3) + "s";
+      document.body.appendChild(heart);
+      setTimeout(() => heart.remove(), 7000);
+    }
+    setInterval(createHeart, 500);
+  </script>
+
+  <!-- Gatitos -->
+  <img src="https://i.ibb.co/2j8M5fK/cat1.png" class="cat" style="left:20px;">
+  <img src="https://i.ibb.co/rd0wWVN/cat2.png" class="cat" style="left:100px; animation-delay:1s;">
+  <img src="https://i.ibb.co/4m7B4h2/cat3.png" class="cat" style="left:200px; animation-delay:2s;">
+
+  <!-- Firebase -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, collection, addDoc, query, orderBy, onSnapshot } 
+      from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // 🔑 Tus credenciales reales
+    const firebaseConfig = {
+      apiKey: "AIzaSyC9uD49yU23XiuqQatM5MLe0Vz6Okf7JMo",
+      authDomain: "mimi-8707b.firebaseapp.com",
+      projectId: "mimi-8707b",
+      storageBucket: "mimi-8707b.firebasestorage.app",
+      messagingSenderId: "784153702112",
+      appId: "1:784153702112:web:9f08bca9777a6f7271aa85",
+      measurementId: "G-EYVDZH13LV"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const mensajesDiv = document.getElementById("mensajes");
+    const form = document.getElementById("form");
+    const modal = document.getElementById("modal");
+    const closeModal = document.getElementById("closeModal");
+
+    // Cerrar modal
+    closeModal.addEventListener("click", () => {
+      modal.style.display = "none";
+    });
+
+    // Escuchar mensajes en tiempo real
+    const q = query(collection(db, "mensajes"), orderBy("fecha", "asc"));
+    onSnapshot(q, (snapshot) => {
+      mensajesDiv.innerHTML = "";
+      snapshot.forEach((doc) => {
+        const m = doc.data();
+        const div = document.createElement("div");
+        div.className = "mensaje";
+        div.innerHTML = `
+          <div class="autor">${m.autor}</div>
+          <div class="texto">${m.texto}</div>
+        `;
+        mensajesDiv.appendChild(div);
+      });
+    });
+
+    // Guardar mensaje
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const autor = document.getElementById("autor").value;
+      const texto = document.getElementById("texto").value;
+
+      await addDoc(collection(db, "mensajes"), {
+        autor,
+        texto,
+        fecha: Date.now()
+      });
+
+      form.reset();
+    });
+  </script>
+</body>
+</html>
